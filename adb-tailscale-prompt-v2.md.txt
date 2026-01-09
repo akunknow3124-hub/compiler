@@ -1,0 +1,220 @@
+Create an Android app called "ADB/IDB over Tailscale" that enables wireless ADB debugging (for Android) and IDB debugging (for iOS) over long distances using Tailscale VPN. The app must support connections from ANY device running Tailscale (Windows, macOS, Linux distros, iOS, Android).
+
+## Requirements:
+
+### 1. Main Features:
+- Integrate Tailscale Android SDK to connect device to Tailscale network
+- Enable wireless ADB on port 5555 programmatically
+- Display the device's Tailscale IP address prominently
+- Show full adb connect command with one-tap copy button
+- Toggle switch to enable/disable ADB over Tailscale
+- Connection status indicator showing if remote device is connected
+- Security warning dialog on first use explaining ADB risks
+
+### 2. Android Version Compatibility:
+- Target SDK: Android 15 (API 35)
+- Minimum SDK: Android 7.0 Nougat (API 24)
+- Must support all versions from Android 7.0 to Android 16
+- Use compatibility libraries (AndroidX) for backwards compatibility
+- Handle deprecated APIs with version checks (Build.VERSION.SDK_INT)
+- Test on multiple Android versions (7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+- Use legacy ADB methods for older Android versions
+- Graceful degradation for features not available on older versions
+
+### 3. Cross-Platform Client Support:
+The app should provide instructions for connecting from:
+
+**DESKTOP:**
+- Windows (all versions with Tailscale support)
+- macOS (all versions with Tailscale support)
+- Linux distributions:
+  * Ubuntu / Debian-based distros
+  * Fedora / RHEL-based distros
+  * Arch Linux / Manjaro
+  * openSUSE
+  * Any distro with Tailscale available
+
+**MOBILE:**
+- iOS devices (iOS 15.0 to iOS 26.2) - for controlling Android devices via IDB
+- Other Android devices (Android 7+) - for controlling other Android devices via ADB
+
+Show platform-specific connection instructions in the app
+
+### 4. UI Layout:
+- Material Design 3 / Material You design
+- Main screen with large toggle switch for ADB enable/disable
+- Card showing Tailscale IP address (100.x.x.x format)
+- "Copy ADB Command" button that copies "adb connect <tailscale-ip>:5555"
+- Platform selector dropdown/tabs showing connection instructions for:
+  * Windows (ADB + IDB)
+  * macOS (ADB + IDB)
+  * Linux (ADB + IDB with distro-specific commands)
+  * iOS (IDB for controlling Android, ADB via terminal apps)
+  * Android (ADB for controlling other Android devices)
+- Connection status section showing:
+  * Tailscale connection status
+  * ADB daemon status
+  * Currently connected clients (if any)
+- Settings screen with security options
+
+### 5. Technical Implementation:
+- Use Tailscale Android SDK (com.tailscale:tailscale-android)
+- Support multiple ADB enablement methods:
+  * Root access (su commands)
+  * Shizuku API (non-root wireless ADB)
+  * Wireless debugging API (Android 11+ native)
+- For Android 7-10: Use root/Shizuku with setprop commands
+- For Android 11+: Use built-in wireless debugging APIs where possible
+- Use Runtime.getRuntime().exec() or Shell commands:
+  * Execute: setprop service.adb.tcp.port 5555
+  * Execute: stop adbd && start adbd
+- Parse output of "netstat -an | grep 5555" to detect connections
+- Get Tailscale IP from network interfaces
+- Use WorkManager for background monitoring (compatible with all versions)
+- Handle Doze mode and battery optimization across versions
+
+### 6. Connection Instructions Screen:
+Create expandable sections for each platform:
+
+**WINDOWS:**
+```
+For Android devices:
+1. Install Tailscale from tailscale.com
+2. Install ADB (Android SDK Platform Tools)
+3. Open Command Prompt or PowerShell
+4. Run: adb connect <tailscale-ip>:5555
+
+For iOS devices:
+1. Install Tailscale from tailscale.com
+2. Install IDB: pip install fb-idb
+3. Open Command Prompt or PowerShell
+4. Run: idb connect <tailscale-ip>:10882
+```
+
+**macOS:**
+```
+For Android devices:
+1. Install Tailscale from tailscale.com
+2. Install ADB: brew install android-platform-tools
+3. Open Terminal
+4. Run: adb connect <tailscale-ip>:5555
+
+For iOS devices:
+1. Install Tailscale from tailscale.com
+2. Install IDB: brew tap facebook/fb && brew install idb-companion
+3. Open Terminal
+4. Run: idb connect <tailscale-ip>:10882
+```
+
+**LINUX (Ubuntu/Debian):**
+```
+For Android devices:
+1. Install Tailscale: curl -fsSL https://tailscale.com/install.sh | sh
+2. Install ADB: sudo apt install adb
+3. Open Terminal
+4. Run: adb connect <tailscale-ip>:5555
+
+For iOS devices:
+1. Install Tailscale: curl -fsSL https://tailscale.com/install.sh | sh
+2. Install IDB: pip3 install fb-idb
+3. Open Terminal
+4. Run: idb connect <tailscale-ip>:10882
+```
+
+**LINUX (Fedora/RHEL):**
+```
+For Android devices:
+1. Install Tailscale: sudo dnf install tailscale
+2. Install ADB: sudo dnf install android-tools
+3. Open Terminal
+4. Run: adb connect <tailscale-ip>:5555
+
+For iOS devices:
+1. Install Tailscale: sudo dnf install tailscale
+2. Install IDB: pip3 install fb-idb
+3. Open Terminal
+4. Run: idb connect <tailscale-ip>:10882
+```
+
+**LINUX (Arch):**
+```
+For Android devices:
+1. Install Tailscale: sudo pacman -S tailscale
+2. Install ADB: sudo pacman -S android-tools
+3. Open Terminal
+4. Run: adb connect <tailscale-ip>:5555
+
+For iOS devices:
+1. Install Tailscale: sudo pacman -S tailscale
+2. Install IDB: pip install fb-idb
+3. Open Terminal
+4. Run: idb connect <tailscale-ip>:10882
+```
+
+**iOS:**
+```
+For controlling Android devices:
+1. Install Tailscale from App Store
+2. Install a terminal app (iSH or a-Shell from App Store)
+3. In terminal: apk add android-tools (for iSH) or pkg install android-tools (for a-Shell)
+4. Connect to same Tailscale network
+5. Run: adb connect <tailscale-ip>:5555
+
+For controlling iOS devices:
+iOS can use IDB via terminal apps, but it's complex and not officially supported.
+Consider using a desktop/laptop for iOS device debugging via IDB.
+```
+
+**ANDROID:**
+```
+For controlling other Android devices:
+1. Install Termux from F-Droid
+2. In Termux: pkg install android-tools
+3. Connect to same Tailscale network
+4. Run: adb connect <tailscale-ip>:5555
+
+For controlling iOS devices:
+1. Install Termux from F-Droid
+2. In Termux: pkg install python && pip install fb-idb
+3. Connect to same Tailscale network
+4. Run: idb connect <tailscale-ip>:10882
+```
+
+### 7. Permissions Needed:
+- android.permission.INTERNET
+- android.permission.ACCESS_NETWORK_STATE
+- android.permission.FOREGROUND_SERVICE (Android 9+)
+- android.permission.POST_NOTIFICATIONS (Android 13+)
+- Root access OR Shizuku integration OR Android 11+ wireless debugging
+
+### 8. Security Features:
+- Prominent warning about ADB/IDB security risks
+- Optional: require confirmation dialog before allowing connections
+- Auto-disable ADB after configurable timeout (1 hour default)
+- Persistent notification when ADB is active over Tailscale
+- Connection activity log with timestamp and source IP
+- Whitelist feature for trusted Tailscale IPs
+
+### 9. Additional Features:
+- Persistent notification when ADB over Tailscale is active
+- Quick Settings tile for fast enable/disable (Android 7+)
+- Detailed setup instructions screen with platform tabs
+- Check if Tailscale app is installed, deep link to install if not
+- QR code generation with connection command for easy setup
+- Test connection feature to verify setup
+- Toggle between ADB instructions and IDB instructions in UI
+
+### 10. Backwards Compatibility Considerations:
+- Use androidx libraries exclusively
+- Check Build.VERSION.SDK_INT before using newer APIs
+- Provide fallbacks for deprecated methods
+- Use ContextCompat, ActivityCompat for permission handling
+- Support both light and dark themes on all versions
+- Handle notification channels properly (Android 8+)
+- Respect battery optimization differences across versions
+
+## Technology Stack:
+Use Kotlin, Jetpack Compose with compatibility libraries for UI, follow modern Android development best practices, and ensure the app works reliably on Android 7.0 through Android 16+.
+
+## Note on IDB:
+IDB (iOS Debug Bridge) is Facebook's tool for iOS device automation and debugging. Include instructions for installing and using IDB alongside ADB so users can debug both Android and iOS devices over Tailscale. IDB typically runs on port 10882.
